@@ -1,0 +1,26 @@
+import { useEffect } from "react";
+import type { Project } from "@/data/projects";
+import { ArchitectureSurface, CapabilityStatus, CaseStudySection, DecisionCallout, ProjectHero, ProjectSectionRail, RepositoryCTA } from "@/components/case-study/CaseStudyComponents";
+import { LogsVsTracing, OtlpStructure, QueryTimeDecision, SpanPersistenceFlow, SpanReconstruction, TelemetryPipeline, TraceDurationView, TraceHeroGraph } from "@/components/visuals/case-study/TraceFlowVisuals";
+import { projects } from "@/data/projects";
+
+const sections = [{id:"debugging",label:"PROBLEM"},{id:"pipeline",label:"PIPELINE"},{id:"spans",label:"SPANS"},{id:"reconstruction",label:"RECONSTRUCTION"},{id:"visualization",label:"VISUALIZATION"},{id:"tradeoffs",label:"TRADE-OFFS"}];
+
+export function TraceFlowPage({project}:{project:Project}) {
+  useEffect(()=>{document.title="TraceFlow — Akash Kanakari";},[]);
+  return <main className="case-page case-page--traceflow"><ProjectSectionRail sections={sections}/><ProjectHero project={project}><TraceHeroGraph/></ProjectHero>
+    <CaseStudySection id="debugging" eyebrow="01 / DEBUGGING PROBLEM" title="One request can leave evidence in several services, but no obvious story." intro={<p className="body-large">TraceFlow explores distributed tracing as a debugging model: instead of manually correlating logs service by service, collect spans and reconstruct the request hierarchy.</p>}><ArchitectureSurface><LogsVsTracing/></ArchitectureSurface></CaseStudySection>
+
+    <CaseStudySection id="pipeline" eyebrow="02 / TELEMETRY PIPELINE" title="Instrumentation to visualization, end to end." intro={<p>The OpenTelemetry Java Agent provides zero-code JVM instrumentation. Trace context propagates between services and spans are exported over OTLP HTTP/Protobuf directly to the TraceFlow Spring Boot collector in V1.</p>}><ArchitectureSurface><TelemetryPipeline/></ArchitectureSurface><ArchitectureSurface className="span-storage-surface"><SpanPersistenceFlow/></ArchitectureSurface><div className="case-split"><ArchitectureSurface><OtlpStructure/></ArchitectureSurface><DecisionCallout title="Accept OTLP directly in V1"><p>Direct ingestion kept the initial architecture smaller and made it possible to explore the full telemetry path from instrumentation through persistence and visualization. A standard OpenTelemetry Collector is a legitimate future boundary.</p></DecisionCallout></div></CaseStudySection>
+
+    <CaseStudySection id="spans" eyebrow="03 / RAW TELEMETRY" title="Store spans as relationships, not as a prebuilt tree." intro={<p>TraceFlow persists raw span information around traceId, spanId, parentSpanId, service/operation data, timestamps, status/error information and attributes. Parent-child structure can therefore be rebuilt independently of arrival order.</p>}><ArchitectureSurface><SpanReconstruction/></ArchitectureSurface></CaseStudySection>
+
+    <CaseStudySection id="reconstruction" eyebrow="04 / QUERY-TIME RECONSTRUCTION" title="Flat spans become a request hierarchy when the trace is queried." intro={<p>The core problem is not simply parsing Protobuf. It is turning distributed telemetry into a hierarchy that explains where a request travelled, which operations were related, and where a failure occurred.</p>}><div className="case-split"><ArchitectureSurface><QueryTimeDecision/></ArchitectureSurface><DecisionCallout title="Reconstruct when queried"><p>Grouping by traceId and resolving parentSpanId relationships keeps ingestion comparatively straightforward and preserves raw telemetry. Because structure is ID-based, arrival order does not need to define topology.</p></DecisionCallout></div></CaseStudySection>
+
+    <CaseStudySection id="visualization" eyebrow="05 / REQUEST UNDERSTANDING" title="Show both causal flow and duration/failure context." intro={<p>The interesting unit is the span/operation and its parent-child relationship. Service labels help orientation without flattening the trace into one node per service.</p>}><ArchitectureSurface><TraceDurationView/></ArchitectureSurface></CaseStudySection>
+
+    <CaseStudySection id="tradeoffs" eyebrow="06 / CURRENT, NEXT & LIMITATIONS" title="A tracing concept, not a claim of production telemetry scale." intro={<p>V1 intentionally owns direct OTLP ingestion and query-time reconstruction so the telemetry pipeline can be explored end to end. Future architecture can move collection concerns behind the standard OpenTelemetry Collector.</p>}><CapabilityStatus current={["OpenTelemetry Java Agent instrumentation","W3C trace-context propagation","OTLP HTTP / Protobuf ingestion","PostgreSQL raw span persistence","Parent-child trace reconstruction at query time","React / React Flow request visualization","Duration and failure visibility","Failure and timeout demo scenarios"]} roadmap={["Standard OpenTelemetry Collector","Richer waterfall/flame-style views","Filters and trace comparison","Log correlation, alerts and metric overlays","Stronger authentication and multi-tenancy","Scalable ingestion patterns such as Kafka where justified"]} limitations={["No production-scale throughput/performance claims","No unverified streaming buffering/backpressure guarantees"]}/></CaseStudySection>
+
+    <RepositoryCTA project={project} previous={projects[0]} next={projects[2]}/>
+  </main>;
+}
